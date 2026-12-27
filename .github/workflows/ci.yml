@@ -36,6 +36,9 @@ jobs:
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
       - run: cargo build --locked
+      - run: cargo fmt --manifest-path tools/package-linux/Cargo.toml --check
+      - run: cargo clippy --manifest-path tools/package-linux/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path tools/package-linux/Cargo.toml
   receiver:
     name: Architecture and Web Crypto
     runs-on: ubuntu-latest
