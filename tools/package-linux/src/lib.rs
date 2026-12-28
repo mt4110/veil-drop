@@ -854,6 +854,7 @@ pub mod json {
 
     pub fn parse(input: &str) -> Result<Value, String> {
         let mut parser = Parser {
+            src: input,
             bytes: input.as_bytes(),
             pos: 0,
         };
@@ -866,6 +867,7 @@ pub mod json {
     }
 
     struct Parser<'a> {
+        src: &'a str,
         bytes: &'a [u8],
         pos: usize,
     }
@@ -1024,11 +1026,13 @@ pub mod json {
                         }
                     }
                     _ => {
-                        let rest = std::str::from_utf8(&self.bytes[self.pos..])
-                            .map_err(|_| "Invalid UTF-8 in JSON string")?;
-                        let ch = rest.chars().next().ok_or("Unexpected EOF in string")?;
-                        out.push(ch);
-                        self.pos += ch.len_utf8();
+                        let start = self.pos;
+                        while self.pos < self.bytes.len()
+                            && !matches!(self.bytes[self.pos], b'"' | b'\\')
+                        {
+                            self.pos += 1;
+                        }
+                        out.push_str(&self.src[start..self.pos]);
                     }
                 }
             }
@@ -1213,6 +1217,8 @@ mod tests {
         assert_eq!(bin.data, binary_bytes);
         #[cfg(unix)]
         assert_eq!((bin.external_attr >> 16) & 0o777, 0o755);
+        #[cfg(not(unix))]
+        assert_ne!(bin.external_attr, 0);
 
         let _ = fs::remove_dir_all(&root);
     }
